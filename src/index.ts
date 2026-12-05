@@ -74,6 +74,9 @@ import {EventConstant as event} from "./core/utils/constants/event.constant";
 import {eventProcessHandler} from "./core/handlers/eventProcess.handler";
 import {ServerListenEventError as eventErrorOnListeningServer} from "./errors/serverListen.event.error";
 import {requestCallsEvent} from "./core/events/requestCalls.event";
+import {SShutdown} from "./application/services/shutdown.service";
+import {defaultSecurityHeaders, resolveSecurityHeaders} from "./application/services/securityHeaders.service";
+import {maskSensitiveUrl, maskSensitiveValues} from "./core/utils/maskSensitive.utils";
 import {modulesLoadedUtils} from "./core/utils/modulesLoaded.utils";
 import {LoggerCore as Logger} from "opticore-logger";
 import {EnvironmentUtils as env} from "./core/utils/environment.utils";
@@ -111,6 +114,8 @@ export { type PoolClient, type PoolConfig, type CustomTypesConfig, type Connecti
 export { type LogLevelType } from "./core/types/logLevel.type";
 export { type KernelModuleInterface } from "./core/interfaces/kernelModule.interface";
 export { type KernelModuleType } from "./core/types/kernelModule.type";
+export { type TShutdownTask } from "./application/services/shutdown.service";
+export { type TSecurityHeaders } from "./application/services/securityHeaders.service";
 export { type RandTokenGenerator, type RandTokenGeneratorOptions, type RandTokenSource } from "./core/utils/randToken.utils";
 
 export {
@@ -208,6 +213,11 @@ export {
     passportUseGuard,
     ResponseHttp,
     requestCallsEvent,
+    SShutdown,
+    defaultSecurityHeaders,
+    resolveSecurityHeaders,
+    maskSensitiveUrl,
+    maskSensitiveValues,
     RSAKeyDecryption,
     RSAKeyEncryption,
     StackTraceError,

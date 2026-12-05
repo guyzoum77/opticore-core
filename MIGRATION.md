@@ -89,3 +89,27 @@ one of them, add it to its own `package.json`.
 ## `randToken`
 - Same API (`generate`, `uid`, `suid`, `generator`), now implemented with `node:crypto` (`randomBytes`, rejection
   sampling). The `"math"` source no longer uses `Math.random`.
+
+## Security hardening (CORS, crashes, `.env`, start-up, headers, logs, raw bodies)
+- **CORS is off unless configured.** `new CoreApplication(app)` without `corsOriginOptions` sends no CORS header (it
+  used to be `cors()` defaults: `Access-Control-Allow-Origin: *`). Pass the options to enable it. With
+  `credentials: true`, an origin that accepts any site — `origin` missing, `true`, `"*"`, or a RegExp matching an
+  unrelated origin — is refused at start: list the exact origins (or an anchored RegExp, or a function).
+- **Crashes exit.** An `uncaughtException` or an `unhandledRejection` is logged, the tasks registered with
+  `SShutdown.register(task)` get 3 s, then the process exits with 1 — run it under a manager (pm2, systemd,
+  Kubernetes…) that restarts it. It used to keep serving in an unknown state.
+- **`.env` never overrides the environment.** A variable the process already has (`NODE_ENV=production` set by the
+  platform, an injected secret) wins over the working directory's `.env`. The file is parsed with Node's
+  `util.parseEnv` (dotenv rules): `#` starts a comment unless the value is quoted (`DB_PASS="ab#cd"`).
+- **Routes are mounted before listening.** `onStartServer()` mounts the routes and the error handler, then listens;
+  an invalid route throws from `onStartServer()` and the server does not start (it used to listen without routes).
+- **Default security headers** on every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`,
+  `Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'`, `Referrer-Policy: no-referrer`,
+  and `Strict-Transport-Security: max-age=31536000` when `NODE_ENV=production`. The third constructor argument
+  overrides them (`{ "X-Frame-Options": false }` removes one, `false` sends none); `defaultSecurityHeaders()` is exported.
+- **Request logs** mask the value of sensitive query parameters and params (`token`, `access_token`, `password`,
+  `api_key`, `code`, …): `/reset?token=***`. `maskSensitiveUrl` / `maskSensitiveValues` are exported.
+- **`rawBodyParserType`** now gives the exact bytes received as a `Buffer` (it went through UTF-8 and back, which
+  corrupted binary bodies and broke webhook HMACs). Custom parse functions receive the Buffer as second argument.
+- **`prisma` (the CLI)** moved to `devDependencies`: install it in your application (`npm i -D prisma`) if you run
+  `prisma generate` / `migrate`. `@prisma/client` is still a dependency.

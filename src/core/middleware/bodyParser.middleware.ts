@@ -56,9 +56,9 @@ export function bodyParserMiddleware(parseFunction: ParseFunctionType, options: 
         req.on("end", (): void => {
             if (finished) return;
             finished = true;
-            const rawBody: string = Buffer.concat(body).toString();
+            const buffer: Buffer = Buffer.concat(body);
             try {
-                req.body = parseFunction(rawBody);
+                req.body = parseFunction(buffer.toString(), buffer);
             } catch (error) {
                 req.body = null;
             }
