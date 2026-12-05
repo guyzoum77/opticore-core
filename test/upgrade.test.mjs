@@ -113,22 +113,26 @@ test("CoreApplication mounts feature routes with Express 5 path syntax (params, 
     assert.equal(result.missing, 404);
 });
 
-test("a legacy Express 4 route path is refused with an explicit message, and the server keeps running", async () => {
+test("a legacy Express 4 route path is refused with an explicit message, and the server does not start", async () => {
     const port = await freePort();
     const output = await runScript(`
         const { CoreApplication, express } = await import(${JSON.stringify(distEntry)});
         const router = express.Router();
         const app = new CoreApplication(express());
-        const server = app.onStartServer([{ featureRoute: [{ path: "/legacy/:id?", handler: router }] }]);
-        server.once("listening", async () => {
-            await new Promise((r) => setTimeout(r, 50));
-            process.stdout.write("RESULT" + JSON.stringify({ listening: server.listening }) + "\\n");
-            process.exit(0);
-        });
+        let server = null;
+        let thrown = null;
+        try {
+            server = app.onStartServer([{ featureRoute: [{ path: "/legacy/:id?", handler: router }] }]);
+        } catch (error) {
+            thrown = error.message;
+        }
+        process.stdout.write("RESULT" + JSON.stringify({ server: server !== null, thrown }) + "\\n");
+        process.exit(0);
     `, `APP_HOST=127.0.0.1\nAPP_PORT=${port}\n`);
-    assert.equal(resultOf(output).listening, true);
-    assert.match(output, /Invalid route path "\/legacy\/:id\?" for Express 5/);
-    assert.match(output, /\{\/:param\}/);
+    const result = resultOf(output);
+    assert.equal(result.server, false, "no half-configured server");
+    assert.match(result.thrown, /Invalid route path "\/legacy\/:id\?" for Express 5/);
+    assert.match(result.thrown, /\{\/:param\}/);
 });
 
 test("ExpressRoutesUtils lists the routes of an Express 5 application with mounted routers without throwing", () => {

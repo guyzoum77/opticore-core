@@ -1,5 +1,6 @@
 import {colors, fs, path} from "../../index";
 import process from "node:process";
+import { parseEnv } from "node:util";
 import { chalk } from './chalk.utils';
 
 export class UtilityUtils {
@@ -74,6 +75,13 @@ export class UtilityUtils {
     }
 
     /**
+     * Loads `filePath` (relative to the working directory) into `process.env`, without ever replacing a variable the
+     * process already has: what the environment sets — `NODE_ENV=production` given by the orchestrator, a secret
+     * injected at deploy time — wins over the file. (It used to be overwritten, so a development `.env` left in the
+     * working directory switched a production process back to development.)
+     *
+     * Parsed by Node's `util.parseEnv`, like dotenv: a `#` starts a comment unless the value is quoted
+     * (`DB_PASS="ab#cd"`). The former hand-written parser dropped every line holding a `#`, quoted or not.
      *
      * @param filePath
      * @private
@@ -81,16 +89,12 @@ export class UtilityUtils {
     private getEnvFileLoading(filePath: string): void {
         const fullPath: string = path.resolve(process.cwd(), filePath);
         if (fs.existsSync(fullPath)) {
-            const env: string = fs.readFileSync(fullPath, 'utf-8');
-            const lines: string[] = env.split('\n');
-
-            lines.forEach((line: string): void => {
-                const match: RegExpMatchArray | null = line.match(/^([^#=]+)=([^#]+)$/);
-                if (match) {
-                    const key: string = match[1].trim();
-                    process.env[key]  = match[2].trim();
+            const values: Record<string, string> = parseEnv(fs.readFileSync(fullPath, 'utf-8')) as Record<string, string>;
+            for (const [key, value] of Object.entries(values)) {
+                if (process.env[key] === undefined) {
+                    process.env[key] = value;
                 }
-            });
+            }
         }
     }
 

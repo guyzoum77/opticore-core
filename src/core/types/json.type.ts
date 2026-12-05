@@ -15,5 +15,5 @@ import {BodyParserOptionsInterface} from "../interfaces/bodyParserOptions.interf
  *
  */
 export function jsonBodyParserType(options: BodyParserOptionsInterface): express.RequestHandler {
-    return bodyParserMiddleware(JSON.parse, options);
+    return bodyParserMiddleware((rawBody: string) => JSON.parse(rawBody), options);
 }
